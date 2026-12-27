@@ -45,6 +45,26 @@ try {
   await home.text();
 
   const navigation = { 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' };
+  // 显式跟随静态页规范化跳转，避免 unstable_dev 自动重定向复用原始 URL 头。
+  for (const path of ['/legacy', '/legacy/']) {
+    let response = await worker.fetch(path, { headers: navigation, redirect: 'manual' });
+    if (response.status >= 300 && response.status < 400) {
+      const target = new URL(response.headers.get('location'), 'https://runtime.test' + path);
+      assert.equal(target.pathname, '/legacy', path + ' 应跳转到规范兼容入口');
+      await response.text();
+      response = await worker.fetch(target.pathname, { headers: navigation, redirect: 'manual' });
+    }
+    assert.equal(response.status, 200, path + ': ' + response.headers.get('location'));
+    assert.match(response.headers.get('content-type'), /text\/html/);
+    assert.ok(response.headers.get('content-security-policy'));
+    assert.match(await response.text(), /src="\/legacy\.js"/, '兼容入口不能回退到现代版 SPA');
+  }
+  for (const path of ['/legacy.css', '/legacy.js']) {
+    const response = await worker.fetch(path);
+    assert.equal(response.status, 200);
+    assert.doesNotMatch(response.headers.get('content-type'), /text\/html/);
+    await response.text();
+  }
   const health = await worker.fetch('/api/health', { headers: navigation });
   assert.equal(health.status, 200);
   assert.equal((await health.json()).ok, true, 'API 导航请求不得被 SPA 回退覆盖');

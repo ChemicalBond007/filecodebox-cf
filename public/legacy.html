@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>文件快递柜 · 兼容版</title>
+  <link rel="stylesheet" href="/legacy.css">
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1 id="appName">文件快递柜</h1>
+      <p id="appSubtitle">像取快递一样取文件</p>
+      <p><strong>旧浏览器兼容版</strong> · <a href="/">返回标准版</a></p>
+    </div>
+    <div class="notice">
+      <p>支持 IE8 及以上版本的文本寄件和文本 / 文件取件；文件上传需要 IE10 及以上版本。</p>
+      <p>管理后台使用 Passkey，请在现代浏览器中打开标准版。旧浏览器已停止安全更新，建议仅在必要时使用。</p>
+      <p>若无法建立 HTTPS 连接，请升级系统或浏览器；本页面不能修复 TLS 或证书兼容问题。</p>
+    </div>
+    <noscript><p class="error">请启用 JavaScript 后使用寄件和取件功能。</p></noscript>
+
+    <div class="card">
+      <h2>寄件</h2>
+      <form id="sendForm" action="/legacy" method="post">
+        <label for="sendType">寄件类型</label>
+        <select id="sendType">
+          <option value="text">文本</option>
+          <option value="file" id="fileOption">文件（IE10+）</option>
+        </select>
+        <div id="textPane">
+          <label for="textInput">文本内容</label>
+          <textarea id="textInput" rows="7"></textarea>
+          <p class="hint">UTF-8 最多 222 KiB，即 227328 字节。</p>
+        </div>
+        <div id="filePane" class="hidden">
+          <label for="fileInput">选择文件</label>
+          <input type="file" id="fileInput">
+        </div>
+        <p id="fileHint" class="hint">正在检测文件上传支持并加载存储配置…</p>
+        <label for="expireSel">过期时间</label>
+        <select id="expireSel">
+          <option value="3600000">1 小时</option>
+          <option value="86400000" selected="selected">1 天</option>
+          <option value="604800000">7 天</option>
+          <option value="2592000000">30 天</option>
+          <option value="0">永久</option>
+        </select>
+        <label for="dlSel">取件次数</label>
+        <select id="dlSel">
+          <option value="1">1 次</option>
+          <option value="10" selected="selected">10 次</option>
+          <option value="100">100 次</option>
+          <option value="0">不限</option>
+        </select>
+        <label for="pwdInput">访问密码（可选）</label>
+        <input type="password" id="pwdInput" autocomplete="off">
+        <p><button type="submit" id="sendBtn" disabled="disabled">生成取件码</button></p>
+      </form>
+      <p id="sendStatus" role="status" aria-live="polite"></p>
+      <div id="sendResult" class="hidden result">
+        <label for="resultCode">取件码</label>
+        <input type="text" id="resultCode" readonly="readonly">
+        <button type="button" id="copyCode">复制取件码</button>
+        <label for="resultLink">兼容版取件链接</label>
+        <input type="text" id="resultLink" readonly="readonly">
+        <button type="button" id="copyLink">复制链接</button>
+        <p id="resultTip" class="hint"></p>
+      </div>
+    </div>
+
+    <div class="card" id="receiveCard">
+      <h2>取件</h2>
+      <form id="receiveForm" action="/legacy" method="post">
+        <label for="codeInput">取件码（如 A1B2-C3D4）</label>
+        <input type="text" id="codeInput" autocomplete="off">
+        <label for="receivePwd">访问密码（如有）</label>
+        <input type="password" id="receivePwd" autocomplete="off">
+        <p><button type="submit" id="receiveBtn" disabled="disabled">取件</button></p>
+      </form>
+      <p id="receiveStatus" role="status" aria-live="polite"></p>
+      <div id="receiveOut"></div>
+    </div>
+    <p class="footer">Powered by Cloudflare Workers · 与标准版共用分享数据</p>
+  </div>
+  <script src="/legacy.js"></script>
+</body>
+</html>

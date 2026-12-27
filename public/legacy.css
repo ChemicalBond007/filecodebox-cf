@@ -1,0 +1,28 @@
+/* 不使用 CSS 变量、Flexbox、Grid 或依赖 HTML5 元素的布局。 */
+body { margin: 0; background: #eef2f7; color: #243247; font: 15px/1.6 Arial, "Microsoft YaHei", sans-serif; }
+.page { width: 90%; max-width: 720px; margin: 24px auto; }
+.header, .footer { text-align: center; }
+h1 { margin: 0; font-size: 28px; }
+h2 { margin: 0 0 16px; font-size: 21px; }
+p { margin: 10px 0; }
+a { color: #174ea6; text-decoration: underline; }
+.card, .notice { margin: 20px 0; padding: 22px; background: #fff; border: 1px solid #ccd5e1; }
+.notice { background: #fffbea; font-size: 13px; }
+label { display: block; margin: 12px 0 5px; font-weight: bold; }
+input, textarea, select, button { font: inherit; }
+input[type="text"], input[type="password"], textarea { width: 94%; padding: 8px; border: 1px solid #8796aa; background: #fff; color: #162033; }
+textarea { overflow: auto; }
+select { padding: 5px; max-width: 100%; }
+input[type="file"] { max-width: 100%; }
+button, .download { display: inline-block; padding: 8px 18px; border: 1px solid #174ea6; background: #174ea6; color: #fff; cursor: pointer; text-decoration: none; }
+button:disabled { background: #66758a; border-color: #66758a; cursor: default; }
+button:focus, a:focus, input:focus, textarea:focus, select:focus { outline: 2px solid #ba5800; outline-offset: 2px; }
+.hint, .footer { color: #536176; font-size: 13px; }
+.error { color: #a51d23; }
+.hidden { display: none; }
+.result { padding-top: 12px; border-top: 1px solid #ccd5e1; }
+.result button { margin-top: 8px; }
+#resultCode { font: bold 24px/1.5 Consolas, monospace; }
+#sendStatus, #receiveStatus { word-wrap: break-word; }
+#receiveOut textarea { margin: 12px 0; }
+#receiveOut p { word-wrap: break-word; }

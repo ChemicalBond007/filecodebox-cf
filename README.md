@@ -8,6 +8,7 @@
 - 过期时间：1 小时 / 1 天 / 7 天 / 30 天 / 永久
 - 取件次数：1 / 10 / 100 / 不限；密码保护（PBKDF2 + 随机盐）
 - 短时防直链：文件链接绑定分享码，10 分钟过期
+- 旧浏览器兼容入口 `/legacy`：IE8/9 文本寄件、文本 / 文件取件；IE10/11 另支持文件上传和 Telegram 大文件分片
 - 管理后台：统计、分享列表、删除、清理过期/超额分享
 - 管理认证：Passkey 登录 + 一次性备用码恢复；HttpOnly Cookie
 - 存储后端：
@@ -132,6 +133,18 @@ npm run pages:deploy
 
 当前部署方案要求使用 Pages 主站，不能直接访问后端的 `workers.dev` 地址；`ADMIN_ORIGIN` 应保持为主站 Pages 或其自定义域名的 HTTPS origin。
 
+#### 旧版 IE 兼容入口
+
+在主站地址后加 `/legacy` 即可打开独立兼容页，例如 `https://<your-pages-project>.pages.dev/legacy`，标准版页脚也有入口。兼容页使用独立的传统 CSS、ES3 JavaScript 和同源 XHR，不依赖现代版脚本或第三方 polyfill。
+
+- IE8/9 标准模式支持文本寄件、密码取件、文本复制和文件下载；不支持文件上传，会明确提示。
+- IE10/11 另支持文件上传和 Telegram 大文件自动分片；密码、过期时间、取件次数及幂等重试仍复用原 API，不放宽鉴权。
+- 兼容页生成 `/legacy#r/CODE` 链接；标准版的 `#r/CODE` 也可直接加在 `/legacy` 后使用。
+- 不提供兼容版管理后台。Passkey 需要现代浏览器，不能通过旧 API 密钥或备用码绕过。
+- 需要启用 JavaScript，并且操作系统 / 浏览器能够连接主站 HTTPS（TLS 和证书）。不支持 IE7 及以下、旧文档模式，也不能绕过 Cloudflare 挑战或浏览器安全限制。IE 已停止安全更新，建议优先使用现代浏览器。
+
+发布时执行 `npm run pages:deploy`，构建脚本会将三个兼容页资源一并发布到主站，不影响独立取件站。
+
 ### 4.1. 部署取件专用站点（可选）
 
 `pickupfiles` 是另一个独立的 Pages 项目，与原站共用已有 Worker 和分享数据。原站的寄件、取件、管理功能及生成链接的方式均不改变。
@@ -187,6 +200,7 @@ IMG_BED_URL=https://imgbed.test
 npm test                 # 分享、管理、上传和 Telegram 下载核心测试
 npm run test:security    # 加密、限流、请求体上限、幂等和过期清理回归
 npm run test:telegram    # Telegram Range / HEAD / 416 回归测试（无需真实 Bot）
+npm run test:legacy      # 旧 IE 接口降级、寄件/取件、分片上传与幂等重试
 npm run test:runtime     # 真实 workerd + D1 关键流程
 npm run test:pages       # Pages 转发入口
 npm run test:pickup      # 取件站网关与前端流程

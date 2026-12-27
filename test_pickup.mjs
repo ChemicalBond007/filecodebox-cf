@@ -293,6 +293,7 @@ class Element {
   replaceChildren(...children) { this.text = ''; this.children = children; }
   setAttribute(name, value) { this.attrs[name] = value; }
   focus() { this.focused = true; }
+  click() { this.clicked = (this.clicked || 0) + 1; }
 }
 
 async function app(handler, hash = '', config = { name: 'pickupfiles', subtitle: '独立取件服务' }) {
@@ -424,9 +425,85 @@ test('pickup frontend prevents duplicate claims and supports hash links', async 
   assert.equal(result.children[1].textContent, '2.0 KB');
   assert.equal(result.children[2].href, filePath);
   assert.equal(result.children[2].download, '<test>.bin');
+  assert.equal(result.children[2].clicked || 0, 0);
   b.location.hash = '#r/NEWCODE1';
   await b.events.get('hashchange')();
   assert.equal(b.requests.at(-1).path, '/api/share/NEWCODE1/claim');
+});
+
+test('pickup filename hash links decode names, claim matching files and auto-download', async () => {
+  for (const [hashName, fileName] of [
+    ['file.zip', 'file.zip'],
+    ['%E6%B5%8B%E8%AF%95.zip', '测试.zip'],
+    ['bad%name.zip', 'bad%name.zip'],
+    ['file.zip/', 'file.zip'],
+  ]) {
+    const a = await app(path => path.endsWith('/claim')
+      ? { type: 'file', file_name: fileName, file_size: 2048, url: filePath }
+      : { has_password: false, type: 'file', file_name: fileName },
+    '#r/abcd-2345/' + hashName);
+    assert.equal(a.el('codeInput').value, 'abcd-2345');
+    assert.deepEqual(a.requests.map(r => r.path), [
+      '/api/config', '/api/share/ABCD2345', '/api/share/ABCD2345/claim',
+    ]);
+    assert.equal(a.requests.at(-1).options.method, 'POST');
+    const result = a.el('receiveOut').children[0];
+    assert.equal(result.children[0].textContent, fileName);
+    const link = result.children[2];
+    assert.equal(link.href, filePath);
+    assert.equal(link.download, fileName);
+    assert.equal(link.textContent, '下载文件');
+    assert.equal(link.clicked, 1);
+    assert.equal(a.el('receiveBtn').disabled, false);
+  }
+});
+
+test('pickup filename hash links reject mismatched names and text without claiming', async () => {
+  for (const meta of [
+    { has_password: false, type: 'file', file_name: 'file.zip' },
+    { has_password: false, type: 'text', file_name: 'wrong.zip' },
+    { has_password: true, type: 'file', file_name: 'file.zip' },
+  ]) {
+    const a = await app(() => meta, '#r/abcd-2345/wrong.zip');
+    assert.deepEqual(a.requests.map(r => r.path), ['/api/config', '/api/share/ABCD2345']);
+    assert.equal(a.el('pwdRow').classList.contains('hidden'), true);
+    assert.equal(a.el('receiveOut').textContent, '文件名不匹配或该分享不是文件');
+    assert.equal(a.el('receiveBtn').disabled, false);
+  }
+});
+
+test('pickup filename hash links wait for passwords and leave downloads manual after confirmation', async () => {
+  const a = await app((path, options) => {
+    if (!path.endsWith('/claim')) return { has_password: true, type: 'file', file_name: 'file.zip' };
+    assert.equal(options.body.get('password'), 'correct');
+    return { type: 'file', file_name: 'file.zip', url: filePath };
+  }, '#r/abcd-2345/file.zip');
+  assert.deepEqual(a.requests.map(r => r.path), ['/api/config', '/api/share/ABCD2345']);
+  assert.equal(a.el('pwdRow').classList.contains('hidden'), false);
+  assert.equal(a.el('receivePwd').focused, true);
+  assert.equal(a.el('receiveOut').children.length, 0);
+  a.el('receivePwd').value = 'correct';
+  await a.el('pwdRow').emit('submit');
+  assert.equal(a.requests.at(-1).path, '/api/share/ABCD2345/claim');
+  const link = a.el('receiveOut').children[0].children[2];
+  assert.equal(link.href, filePath);
+  assert.equal(link.clicked || 0, 0);
+});
+
+test('pickup filename hash links only auto-download matching file claims', async () => {
+  for (const claim of [
+    { type: 'file', file_name: 'other.zip', url: filePath },
+    { type: 'text', text: 'changed share' },
+  ]) {
+    const a = await app(path => path.endsWith('/claim') ? claim
+      : { has_password: false, type: 'file', file_name: 'file.zip' }, '#r/abcd-2345/file.zip');
+    assert.equal(a.requests.at(-1).path, '/api/share/ABCD2345/claim');
+    if (claim.type === 'file') {
+      assert.equal(a.el('receiveOut').children[0].children[2].clicked || 0, 0);
+    } else {
+      assert.equal(a.el('receiveOut').children[0].textContent, claim.text);
+    }
+  }
 });
 
 test('pickup frontend shows expired-share errors and rejects off-site download URLs', async () => {

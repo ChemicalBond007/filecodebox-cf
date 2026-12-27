@@ -42,7 +42,7 @@
     return el;
   }
 
-  function showResult(claim) {
+  function showResult(claim, autoDownload = false) {
     const out = $('#receiveOut');
     if (claim.type === 'text') {
       const copy = element('button', 'mini-btn', '复制文本');
@@ -69,6 +69,7 @@
       const result = element('div', 'file-result');
       result.append(element('div', 'fr-name', name), element('div', 'fr-size', fmtSize(claim.file_size)), link);
       out.replaceChildren(result);
+      if (autoDownload) link.click();
     } else {
       throw new Error('服务响应无效，请重试');
     }
@@ -82,7 +83,7 @@
     $('#receiveOut').setAttribute('aria-busy', String(busy));
   }
 
-  async function doReceive(withPassword) {
+  async function doReceive(withPassword, expectedFile = '') {
     if (receiving) return;
     const code = normalizeCode($('#codeInput').value);
     if (!code) { toast('请输入取件码'); return; }
@@ -99,6 +100,9 @@
     try {
       if (!retry) {
         const meta = await api('/api/share/' + code);
+        if (expectedFile && (meta.type !== 'file' || meta.file_name !== expectedFile)) {
+          throw new Error('文件名不匹配或该分享不是文件');
+        }
         if (meta.has_password) {
           passwordCode = code;
           $('#pwdRow').classList.remove('hidden');
@@ -115,7 +119,8 @@
       const claim = await api('/api/share/' + code + '/claim', {
         method: 'POST', body, headers: { 'Idempotency-Key': claimAttempt.key },
       });
-      showResult(claim);
+      showResult(claim, !withPassword && Boolean(expectedFile)
+        && claim.type === 'file' && claim.file_name === expectedFile);
       claimAttempt = null;
       $('#pwdRow').classList.add('hidden');
       $('#receivePwd').value = '';
@@ -145,11 +150,18 @@
   });
 
   function handleHash() {
-    const match = location.hash.match(/^#r\/(.+)$/);
-    if (match && !receiving) {
-      $('#codeInput').value = match[1];
-      return doReceive(false);
+    const match = location.hash.match(/^#r\/([^/]+?)(?:\/(.*?))?\/?$/);
+    if (!match || receiving) return;
+    let expectedFile = '';
+    if (match[2]) {
+      try {
+        expectedFile = decodeURIComponent(match[2]);
+      } catch {
+        expectedFile = match[2];
+      }
     }
+    $('#codeInput').value = match[1];
+    return doReceive(false, expectedFile);
   }
   window.addEventListener('hashchange', handleHash);
 

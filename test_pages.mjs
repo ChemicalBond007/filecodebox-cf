@@ -39,7 +39,7 @@ for (const path of ['/api', '/api/missing', '/file', '/file/missing']) {
   assert.equal(await (await gateway.fetch(new Request(origin + path), env)).text(), 'backend');
   calls.pop();
 }
-for (const path of ['/', '/app.js', '/api-docs']) {
+for (const path of ['/', '/app.js', '/api-docs', '/legacy', '/legacy/', '/legacy.css', '/legacy.js']) {
   assert.equal(await (await gateway.fetch(new Request(origin + path), env)).text(), 'frontend');
 }
 const redirect = await gateway.fetch(new Request(origin + '/file/key'), {

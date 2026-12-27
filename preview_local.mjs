@@ -180,6 +180,7 @@ const ASSETS = {
     const url = new URL(req.url);
     let p = decodeURIComponent(url.pathname);
     if (p === '/' || p === '') p = '/index.html';
+    if (p === '/legacy' || p === '/legacy/') p = '/legacy.html';
     const filePath = path.join(PUBLIC, p);
     if (filePath.startsWith(PUBLIC) && existsSync(filePath) && statSync(filePath).isFile()) {
       const ext = path.extname(filePath);
